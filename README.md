@@ -2,6 +2,9 @@
 
 **Apna case dhoondein — related cases aur unki status ke sath.**
 
+🚀 **Live demo:** https://kanoon-agent.onrender.com
+(free instance — pehli request par jagney mein ~1 minute lag sakta hai)
+
 Any person in Pakistan enters their case (case number, court, party name,
 FIR number, case type) and sees that case's details and current status, plus
 ALL related cases — same FIR, same party, same law, cited cases — each with
