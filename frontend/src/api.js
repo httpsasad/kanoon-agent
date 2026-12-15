@@ -1,7 +1,10 @@
 // Fetch wrapper for the KanoonAgent FastAPI backend. No mock data: every
-// function below calls the real API. Base URL comes from VITE_API_URL,
-// defaulting to http://localhost:8000 (the Vite dev proxy also forwards /api).
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
+// function below calls the real API. Base URL comes from VITE_API_URL when
+// set; otherwise production builds use same origin (the backend serves the
+// built frontend, e.g. on Railway) and dev uses http://localhost:8000
+// (the Vite dev proxy also forwards /api).
+const API_BASE = (import.meta.env.VITE_API_URL
+  ?? (import.meta.env.PROD ? '' : 'http://localhost:8000')).replace(/\/$/, '')
 
 export function getToken() {
   return localStorage.getItem('kanoon_token')

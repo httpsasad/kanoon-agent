@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from .database import Base, SessionLocal, engine
 from .routers import auth, cases, kanoon
@@ -42,8 +45,35 @@ def health():
     return {"status": "ok", "service": "kanoon-agent"}
 
 
+# Single-service deploy: when the built React frontend is present
+# (frontend/dist, produced by `npm run build` / the root Dockerfile), the
+# backend serves it from the same origin. API routes above are registered
+# first and keep priority; the SPA fallback below is registered last.
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+FRONTEND_INDEX = FRONTEND_DIST / "index.html"
+
+
 @app.get("/")
 def root():
+    if FRONTEND_INDEX.is_file():
+        return FileResponse(FRONTEND_INDEX)
     return {"message": "KanoonAgent API — rent-agreement MVP",
             "docs": "/docs", "health": "/health",
             "disclaimer": "This is a demo, not legal advice. Consult a licensed lawyer."}
+
+
+if FRONTEND_INDEX.is_file():
+    _assets = FRONTEND_DIST / "assets"
+    if _assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=_assets), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa_fallback(full_path: str):
+        # Unknown API paths stay JSON 404s; everything else is a
+        # client-side route (or a static file in dist) -> index.html.
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = (FRONTEND_DIST / full_path).resolve()
+        if candidate.is_file() and FRONTEND_DIST.resolve() in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(FRONTEND_INDEX)
