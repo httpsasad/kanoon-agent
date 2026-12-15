@@ -109,3 +109,32 @@ export const kanoonApi = {
     method: 'POST', body: draft, auth: true,
   }),
 }
+
+async function downloadIcs(path, filename) {
+  const token = getToken()
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new Error(`Calendar download failed (${res.status})`)
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
+export const remindersApi = {
+  upcoming: () => request('/api/reminders/upcoming', { auth: true }),
+  due: () => request('/api/reminders/due', { auth: true }),
+  setPreference: (caseId, remindDaysBefore) => request(`/api/reminders/${caseId}`, {
+    method: 'PUT', body: { remind_days_before: remindDaysBefore }, auth: true,
+  }),
+  sendDue: () => request('/api/reminders/send-due', { method: 'POST', auth: true }),
+  downloadCalendar: () => downloadIcs('/api/reminders/calendar.ics', 'kanoon-hearings.ics'),
+  downloadCaseCalendar: (caseId) => downloadIcs(
+    `/api/reminders/${caseId}/calendar.ics`, `kanoon-hearing-${caseId}.ics`),
+}

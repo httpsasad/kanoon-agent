@@ -42,3 +42,7 @@ textarea { min-height: 120px; }
 pre.extract { white-space: pre-wrap; word-break: break-word; background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 13px; max-height: 300px; overflow: auto; }
 .login { max-width: 420px; margin: 60px auto; }
 .footer { color: #6b7280; font-size: 13px; text-align: center; margin: 24px 0; }
+.reminder-banner { background: #ede9fe; border: 1px solid #7c3aed; border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+.countdown { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e0e7ff; color: #3730a3; }
+.countdown.due { background: #fee2e2; color: #991b1b; }
+.hearing-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }

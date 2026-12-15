@@ -140,6 +140,9 @@ class TrackedCase(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     case_id = Column(Integer, ForeignKey("legal_cases.id"), nullable=False)
     note = Column(Text, default="")
+    # Hearing reminder preference: remind this many days before the
+    # case's next_hearing_date (0 = same day). Default: 1 day before.
+    remind_days_before = Column(Integer, default=1, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     case = relationship("LegalCase", back_populates="trackers")

@@ -81,8 +81,8 @@ docker compose up --build
 python -m pytest backend/tests -v
 ```
 
-**47 tests pass** (28 document-explainer + 19 case-tracker), ~8s. No network,
-no LLM, no scraping involved.
+**56 tests pass** (28 document-explainer + 19 case-tracker + 9 hearing
+reminders). No network, no LLM, no scraping involved.
 
 ## API (main endpoints)
 
@@ -99,6 +99,34 @@ no LLM, no scraping involved.
 | `POST /api/kanoon/upload` | Upload a rent agreement (max 5 MB) |
 | `POST /api/kanoon/analyze-text` | Analyse pasted agreement text |
 | `POST /api/kanoon/documents/{id}/draft` | Generate the draft reply letter |
+| `GET /api/reminders/upcoming` | Tracked hearings, soonest first (auth) |
+| `GET /api/reminders/due` | Reminders due today (auth) |
+| `PUT /api/reminders/{case_id}` | Set remind-days-before: 0/1/3/7 (auth) |
+| `GET /api/reminders/calendar.ics` | Calendar file, all tracked hearings (auth) |
+| `POST /api/reminders/send-due` | Email due reminders, only if SMTP set (auth) |
+
+## ⏰ Hearing Reminders
+
+Track a case and choose when to be reminded — **same day, 1, 3 or 7 days
+before** the next hearing date. The **Upcoming Hearings** tab lists tracked
+hearings soonest-first with a countdown ("Aaj hai", "Kal hai", "3 din
+baqi"), and a banner appears in the app when a reminder is due.
+
+- **Calendar (.ics):** download `kanoon-hearings.ics` (all tracked
+  hearings, or one case at a time) and import it into your phone/PC
+  calendar. Each event carries an alarm matching your remind-days
+  preference, so your calendar app does the reminding — no server needed.
+- **Email (optional):** set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+  `SMTP_PASSWORD` and `SMTP_FROM` in the environment (see `.env.example`),
+  then "Due reminders email karo" sends one summary email of reminders due
+  today. If SMTP is not configured, nothing is sent and the API/UI says so
+  plainly — sends are never faked.
+- **Honest limits:** on the free Render demo the SQLite database is
+  ephemeral, so tracked cases and reminder preferences reset when the
+  service restarts — the downloaded .ics file is the reliable copy.
+  WhatsApp/SMS reminders are **not** included: they need a paid
+  WhatsApp Business / SMS API. Hearing dates must still be verified on
+  the official court portal.
 
 ## Screenshots
 

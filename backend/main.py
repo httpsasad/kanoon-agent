@@ -7,13 +7,32 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .database import Base, SessionLocal, engine
-from .routers import auth, cases, kanoon
+from .routers import auth, cases, kanoon, reminders
 from .seed import seed_db
+
+
+def _ensure_reminder_column():
+    """Add tracked_cases.remind_days_before to pre-existing DBs.
+
+    create_all only creates missing tables, not missing columns.
+    The demo DB reseeds on restart, but a persistent local DB should
+    keep working after this upgrade."""
+    from sqlalchemy import inspect, text
+    inspector = inspect(engine)
+    if "tracked_cases" not in inspector.get_table_names():
+        return
+    columns = {c["name"] for c in inspector.get_columns("tracked_cases")}
+    if "remind_days_before" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text(
+                "ALTER TABLE tracked_cases ADD COLUMN "
+                "remind_days_before INTEGER NOT NULL DEFAULT 1"))
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _ensure_reminder_column()
     db = SessionLocal()
     try:
         seed_db(db)
@@ -38,6 +57,7 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(cases.router, prefix="/api/cases", tags=["cases"])
 app.include_router(kanoon.router, prefix="/api/kanoon", tags=["kanoon"])
+app.include_router(reminders.router, prefix="/api/reminders", tags=["reminders"])
 
 
 @app.get("/health")

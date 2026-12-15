@@ -50,6 +50,7 @@ class HearingIn(BaseModel):
 
 class TrackIn(BaseModel):
     note: str = ""
+    remind_days_before: int = 1
 
 
 def _case_dict(c: LegalCase) -> dict:
@@ -124,6 +125,7 @@ def my_tracked(user: User = Depends(get_current_user),
         if case:
             d = _case_dict(case)
             d["tracking_note"] = row.note
+            d["remind_days_before"] = row.remind_days_before
             out.append(d)
     return {"tracked": out, "disclaimer": DEMO_DISCLAIMER}
 
@@ -168,9 +170,16 @@ def track_case(case_id: int, payload: TrackIn,
         raise HTTPException(status_code=404, detail="Case not found")
     existing = db.query(TrackedCase).filter(
         TrackedCase.user_id == user.id, TrackedCase.case_id == case_id).first()
+    if payload.remind_days_before not in (0, 1, 3, 7):
+        raise HTTPException(status_code=400,
+                            detail="remind_days_before must be one of: 0, 1, 3, 7")
     if existing:
-        return {"tracked": True, "message": "Already tracking this case."}
-    db.add(TrackedCase(user_id=user.id, case_id=case_id, note=payload.note))
+        existing.remind_days_before = payload.remind_days_before
+        db.commit()
+        return {"tracked": True, "message": "Already tracking this case.",
+                "remind_days_before": existing.remind_days_before}
+    db.add(TrackedCase(user_id=user.id, case_id=case_id, note=payload.note,
+                       remind_days_before=payload.remind_days_before))
     db.commit()
     return {"tracked": True, "message": "Case tracked."}
 

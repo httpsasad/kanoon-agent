@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { authApi, getUser, logout, setToken, setUser } from './api.js'
+import { useEffect, useState } from 'react'
+import { authApi, getUser, logout, remindersApi, setToken, setUser } from './api.js'
 import CaseSearch from './pages/CaseSearch.jsx'
 import KanoonAgent from './pages/KanoonAgent.jsx'
+import UpcomingHearings, { countdownLabel } from './pages/UpcomingHearings.jsx'
 
 export default function App() {
   const [user, setUserState] = useState(() => getUser())
@@ -10,6 +11,14 @@ export default function App() {
   const [password, setPassword] = useState('Demo1234!')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [dueReminders, setDueReminders] = useState([])
+
+  useEffect(() => {
+    if (!user) { setDueReminders([]); return }
+    remindersApi.due()
+      .then((d) => setDueReminders(d.due || []))
+      .catch(() => setDueReminders([]))
+  }, [user, tab])
 
   async function doLogin(e) {
     e.preventDefault()
@@ -78,9 +87,24 @@ export default function App() {
       </div>
       <div className="btn-row" style={{ marginBottom: 8 }}>
         <button className={tab === 'cases' ? 'btn' : 'btn secondary'} onClick={() => setTab('cases')}>🔍 Case Search & Tracker</button>
+        <button className={tab === 'hearings' ? 'btn' : 'btn secondary'} onClick={() => setTab('hearings')}>⏰ Upcoming Hearings</button>
         <button className={tab === 'docs' ? 'btn' : 'btn secondary'} onClick={() => setTab('docs')}>📄 Rent Agreement Explainer</button>
       </div>
-      {tab === 'cases' ? <CaseSearch /> : <KanoonAgent />}
+      {dueReminders.length > 0 && (
+        <div className="reminder-banner">
+          🔔 <strong>Hearing reminder:</strong>{' '}
+          {dueReminders.map((r) => (
+            `${r.case_number} (${r.court}) — hearing ${r.next_hearing_date}, ${countdownLabel(r.days_until).toLowerCase()}`
+          )).join(' · ')}
+          {' '}
+          <button className="btn secondary" onClick={() => setTab('hearings')}>
+            Upcoming Hearings dekhein
+          </button>
+        </div>
+      )}
+      {tab === 'cases' ? <CaseSearch />
+        : tab === 'hearings' ? <UpcomingHearings />
+        : <KanoonAgent />}
       <p className="footer">
         KanoonAgent — case search over DEMO data + rule-based document explainer.
         No live court API exists; verify status on the official portal.
